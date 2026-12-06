@@ -6,7 +6,9 @@ import { PasswordModal } from './components/PasswordModal';
 import { 
   getStoredProjects, 
   saveStoredProjects, 
-  resetStoredProjects, 
+  fetchProjectsFromCloud,
+  saveProjectToCloud,
+  deleteProjectFromCloud,
   getAuthStatus, 
   setAuthStatus, 
   clearAllAuth, 
@@ -17,6 +19,8 @@ import { LayoutDashboard, ReceiptText, ShieldCheck, Lock, Unlock, ArrowRight, Sp
 export function App() {
   // Stored Projects Data
   const [projects, setProjects] = useState([]);
+  // Cloud Sync Status: 'syncing' | 'cloud' | 'local'
+  const [syncStatus, setSyncStatus] = useState('syncing');
   
   // Active Tab: 'dashboard' | 'bill' | 'home'
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -34,10 +38,23 @@ export function App() {
   // Pre-fill bill data if initiated from dashboard
   const [billPrefillData, setBillPrefillData] = useState(null);
 
+  const syncFromCloud = async () => {
+    setSyncStatus('syncing');
+    try {
+      const cloudProjects = await fetchProjectsFromCloud();
+      setProjects(cloudProjects);
+      saveStoredProjects(cloudProjects);
+      setSyncStatus('cloud');
+    } catch {
+      setSyncStatus('local');
+    }
+  };
+
   // Load projects & session auth on initial mount
   useEffect(() => {
     const loaded = getStoredProjects();
     setProjects(loaded);
+    syncFromCloud();
 
     const isDashAuth = getAuthStatus('dashboard');
     const isBillAuth = getAuthStatus('bill');
@@ -56,8 +73,8 @@ export function App() {
     }
   }, []);
 
-  // Save projects to localStorage whenever changed
-  const handleSaveProject = (updatedProject) => {
+  // Save projects to cloud & localStorage whenever changed
+  const handleSaveProject = async (updatedProject) => {
     setProjects(prev => {
       const existsIndex = prev.findIndex(p => p.id === updatedProject.id);
       let newProjects;
@@ -70,21 +87,29 @@ export function App() {
       saveStoredProjects(newProjects);
       return newProjects;
     });
+
+    try {
+      await saveProjectToCloud(updatedProject);
+      setSyncStatus('cloud');
+    } catch {
+      setSyncStatus('local');
+    }
   };
 
-  // Delete project
-  const handleDeleteProject = (projectId) => {
+  // Delete project from cloud & localStorage
+  const handleDeleteProject = async (projectId) => {
     setProjects(prev => {
       const filtered = prev.filter(p => p.id !== projectId);
       saveStoredProjects(filtered);
       return filtered;
     });
-  };
 
-  // Reset to default 2025/2026 data
-  const handleResetData = () => {
-    const defaultData = resetStoredProjects();
-    setProjects(defaultData);
+    try {
+      await deleteProjectFromCloud(projectId);
+      setSyncStatus('cloud');
+    } catch {
+      setSyncStatus('local');
+    }
   };
 
   // Tab Selection with Password Verification
@@ -150,6 +175,8 @@ export function App() {
         onLockAll={handleLockAll}
         totalIncome={totalIncome}
         totalExpense={totalExpense}
+        syncStatus={syncStatus}
+        onRefreshSync={syncFromCloud}
       />
 
       {/* Main Container */}

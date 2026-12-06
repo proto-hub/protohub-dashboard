@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, ReceiptText, Lock, Unlock, LogOut, TrendingUp, Sparkles } from 'lucide-react';
+import { LayoutDashboard, ReceiptText, Lock, Unlock, LogOut, TrendingUp, Cloud, CloudOff, RefreshCw } from 'lucide-react';
 import { PROTOHUB_LOGO_BASE64 } from '../data/logoBase64';
 
 export const Navbar = ({ 
@@ -8,7 +8,9 @@ export const Navbar = ({
   authStatus, 
   onLockAll,
   totalIncome,
-  totalExpense
+  totalExpense,
+  syncStatus,
+  onRefreshSync
 }) => {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-800 bg-slate-950/80 backdrop-blur-xl">
@@ -91,8 +93,38 @@ export const Navbar = ({
             </button>
           </div>
 
-          {/* Right Section: Quick Metric & Security Lock */}
+          {/* Right Section: Sync Status, Quick Metric & Security Lock */}
           <div className="flex items-center gap-3">
+            {/* Cloud Sync Status Button */}
+            <button
+              onClick={onRefreshSync}
+              title={
+                syncStatus === 'cloud'
+                  ? 'Synced with Cloud Database (Click to refresh)'
+                  : syncStatus === 'syncing'
+                  ? 'Syncing with Cloud Database...'
+                  : 'Local Mode (Connect Neon DB in Vercel for multi-device sync)'
+              }
+              className={`hidden sm:flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-xl border transition-all cursor-pointer ${
+                syncStatus === 'cloud'
+                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
+                  : syncStatus === 'syncing'
+                  ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30'
+                  : 'bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
+              }`}
+            >
+              {syncStatus === 'cloud' ? (
+                <Cloud className="w-3.5 h-3.5" />
+              ) : syncStatus === 'syncing' ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <CloudOff className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {syncStatus === 'cloud' ? 'Cloud Synced' : syncStatus === 'syncing' ? 'Syncing...' : 'Local Only'}
+              </span>
+            </button>
+
             {/* Quick Income Badge */}
             <div className="hidden md:flex flex-col items-end text-right">
               <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider flex items-center gap-1">

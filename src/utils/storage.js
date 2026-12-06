@@ -35,6 +35,46 @@ export const resetStoredProjects = () => {
   }
 };
 
+// Cloud Database Sync Helpers (/api/projects backed by Neon Postgres)
+export const fetchProjectsFromCloud = async () => {
+  const res = await fetch('/api/projects', { cache: 'no-store' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || 'Cloud fetch failed');
+    err.code = data.code;
+    throw err;
+  }
+  return data.projects || [];
+};
+
+export const saveProjectToCloud = async (project) => {
+  const res = await fetch('/api/projects', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(project)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || 'Cloud save failed');
+    err.code = data.code;
+    throw err;
+  }
+  return data.project;
+};
+
+export const deleteProjectFromCloud = async (id) => {
+  const res = await fetch(`/api/projects?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE'
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || 'Cloud delete failed');
+    err.code = data.code;
+    throw err;
+  }
+  return data;
+};
+
 export const getAuthStatus = (tab) => {
   try {
     return sessionStorage.getItem(`${AUTH_KEY_PREFIX}${tab}`) === 'true';
